@@ -6,6 +6,7 @@
 
 @using SaludPortal.Application.UseCases.Auth
 @using SaludPortal.Application.UseCases.Account
+@using SaludPortal.Web.Services
 @using SaludPortal.Web.Models
 @using SaludPortal.Web.Components.Icons
 @using SaludPortal.Web.Components.Shared
@@ -231,6 +232,10 @@
 
             if (!result.success)
             {
+                Logger.LogWarning(
+                    "Registro rechazado. Email={Email} Motivo={Motivo}",
+                    AuthAttemptLog.SanitizarEmail(_model.Email),
+                    result.motivo ?? RegistroRechazoMotivo.Desconocido);
                 _errors.Add(result.error ?? "Error desconocido al registrar usuario.");
                 return;
             }
@@ -243,7 +248,7 @@
         catch (Exception ex)
         {
             _errors.Add("Error al registrar usuario");
-            Logger.LogError(ex, "Error al registrar usuario");
+            Logger.LogError(ex, "Error al registrar usuario. Email={Email}", AuthAttemptLog.SanitizarEmail(_model.Email));
         }
         finally
         {

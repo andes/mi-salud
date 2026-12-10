@@ -19,7 +19,7 @@ public class RegistrarCuentaUseCase
         _renaperService = renaperService;
     }
 
-    public async Task<(bool success, string? error, bool alreadyActive)> EjecutarAsync(
+    public async Task<(bool success, string? error, bool alreadyActive, string? motivo)> EjecutarAsync(
         string documento, char sexo, string email, string telefono,
         string apellidos, string nombres, string ejemplar, string nroTramite, DateTime fechaNacimiento)
     {
@@ -31,17 +31,17 @@ public class RegistrarCuentaUseCase
         }
         catch (Exception ex)
         {
-            return (false, "Error al obtener datos del Xroadss: " + ex.Message, false);
+            return (false, "Error al obtener datos del Xroadss: " + ex.Message, false, RegistroRechazoMotivo.RenaperNoDisponible);
         }
 
         if (xroadssResultDto != null && xroadssResultDto.Resultado == "error")
         {
-            return (false, xroadssResultDto.Mensaje ?? "Error desconocido", false);
+            return (false, xroadssResultDto.Mensaje ?? "Error desconocido", false, RegistroRechazoMotivo.RenaperError);
         }
 
         if (xroadssResultDto?.Data == null)
         {
-            return (false, "No se obtuvieron datos válidos del RENAPER.", false);
+            return (false, "No se obtuvieron datos válidos del RENAPER.", false, RegistroRechazoMotivo.RenaperSinDatos);
         }
 
         var data = xroadssResultDto.Data;
@@ -54,7 +54,7 @@ public class RegistrarCuentaUseCase
             || fechaXroadss is null
             || fechaXroadss.Value.Date != fechaNacimiento.Date)
         {
-            return (false, "Datos incorrectos.", false);
+            return (false, "Datos incorrectos.", false, RegistroRechazoMotivo.DatosNoCoinciden);
         }
 
         var nroTramiteNormalizado = (data.IdTramitePrincipal ?? string.Empty).Trim().PadLeft(11, '0');
@@ -74,22 +74,22 @@ public class RegistrarCuentaUseCase
         if (response == null && error != null)
         {
             if (error == "Ya existe una cuenta activa con ese e-mail")
-                return (false, error, true);
+                return (false, error, true, RegistroRechazoMotivo.CuentaActiva);
 
-            return (false, error, false);
+            return (false, error, false, RegistroRechazoMotivo.RechazoAndes);
         }
 
         if (response != null && response.ActivacionApp)
         {
-            return (false, "Ya existe una cuenta activa con ese e-mail", true);
+            return (false, "Ya existe una cuenta activa con ese e-mail", true, RegistroRechazoMotivo.CuentaActiva);
         }
 
         if (response != null && !response.ActivacionApp)
         {
-            return (true, null, false);
+            return (true, null, false, null);
         }
 
-        return (false, "Error desconocido al registrar usuario.", false);
+        return (false, "Error desconocido al registrar usuario.", false, RegistroRechazoMotivo.Desconocido);
     }
 
     private static bool TextosIguales(string? a, string? b) =>

@@ -10,6 +10,7 @@
 @using SaludPortal.Web.Components.Shared
 @using Microsoft.AspNetCore.Components.Forms
 @using System.Linq
+@using System.Text.Json
 
 @inject NavigationManager Nav
 @inject CustomAuthenticationStateProvider AuthProvider
@@ -140,12 +141,13 @@
             }
             else
             {
-                _error = result.Message ?? "Credenciales inválidas";
+                _error = LoginErrorMessage.Desde(result.Status, result.MensajeServidor);
             }
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            Logger.LogWarning(ex, "Login: fallo al invocar authApi.login");
+            _error = LoginErrorMessage.ServicioNoDisponible;
         }
         finally { _busy = false; }
     }
@@ -153,7 +155,15 @@
     {
         public bool Ok { get; set; }
         public int Status { get; set; }
-        public string? Message { get; set; }
+        // auth.js parse(): data puede ser null, un objeto o el texto envuelto en { message }.
+        public JsonElement? Data { get; set; }
+
+        public string? MensajeServidor =>
+            Data is { ValueKind: JsonValueKind.Object } data
+            && data.TryGetProperty("message", out var message)
+            && message.ValueKind == JsonValueKind.String
+                ? message.GetString()
+                : null;
     }
 
     private async Task Register()

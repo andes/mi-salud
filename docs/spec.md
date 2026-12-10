@@ -15,13 +15,14 @@ Documento de requisitos funcionales y no funcionales del portal de pacientes (Bl
 ### 1.1 Cuenta e identidad
 
 - **RF-1.** Cuando el paciente envía credenciales válidas, el Portal Mi Salud deberá autenticarlo contra Andes y emitir una cookie de sesión `MiSalud` con expiración deslizante de una hora.
-- **RF-2.** Cuando el paciente inicia sesión, el Portal Mi Salud deberá almacenar el JWT de Andes y los datos de identidad del paciente (identificador MPI, documento, nombre, sesión) como claims de la cookie de sesión.
+- **RF-2.** Cuando el paciente inicia sesión, el Portal Mi Salud deberá almacenar el JWT de Andes y los datos de identidad del paciente (identificador MPI, documento, nombre) como claims de la cookie de sesión.
 - **RF-3.** Cuando el paciente solicita cerrar sesión, el Portal Mi Salud deberá invalidar la cookie de sesión y redirigirlo a la página de ingreso.
 - **RF-4.** Cuando un visitante no autenticado intenta acceder a una página protegida, el Portal Mi Salud deberá redirigirlo a la página de ingreso con la URL de retorno.
 - **RF-5.** Cuando un visitante completa el registro con datos personales, el Portal Mi Salud deberá validar la identidad contra RENAPER vía X-Road y, si corresponde, registrar la cuenta en Andes.
 - **RF-6.** Cuando el visitante ingresa un código de activación válido, el Portal Mi Salud deberá permitir crear o restablecer la contraseña según el flujo iniciado.
 - **RF-7.** Cuando el visitante solicita recuperar la contraseña con un correo registrado, el Portal Mi Salud deberá solicitar a Andes el envío del flujo de recuperación con origen “Portal Mi Salud”.
 - **RF-8.** Cuando el visitante restablece la contraseña con un código válido, el Portal Mi Salud deberá actualizar la contraseña en Andes.
+- **RF-41.** Si el inicio de sesión falla por un error del servicio y no por credenciales rechazadas, entonces el Portal Mi Salud deberá informar al paciente un error de servicio distinto de credenciales inválidas.
 
 ### 1.2 Inicio y navegación
 
@@ -77,8 +78,10 @@ Documento de requisitos funcionales y no funcionales del portal de pacientes (Bl
 
 ### 1.10 Observabilidad
 
-- **RF-37.** Donde `AdminLogs:ApiKey` está configurada, el Portal Mi Salud deberá enviar logs de aplicación (nivel Information o superior) y eventos de telemetría (`view_page`, `click`, `download_pdf`, `view_image`, `copy_link`) a la API de ingesta del panel administrativo, con correlación por `sessionId` y `patientId` cuando estén disponibles.
+- **RF-37.** Donde `AdminLogs:ApiKey` está configurada, el Portal Mi Salud deberá enviar logs de aplicación (nivel Information o superior) y eventos de telemetría (`view_page`, `click`, `download_pdf`, `view_image`, `copy_link`) a la API de ingesta del panel administrativo, con correlación por el `sessionId` de la sesión del navegador (también antes de iniciar sesión) y por `patientId` cuando el paciente está autenticado; el contexto de cada log deberá corresponder al navegador que lo generó.
 - **RF-38.** Si `AdminLogs:ApiKey` está vacía, entonces el Portal Mi Salud deberá operar sin enviar logs ni telemetría al panel administrativo.
+- **RF-39.** Cuando un intento de inicio de sesión, de registro o de creación de contraseña con código de activación es rechazado, el Portal Mi Salud deberá registrar un log de nivel Warning con el correo ingresado, un código de motivo y el identificador de sesión del navegador, sin contraseña, código de activación, documento, teléfono ni otros datos del formulario.
+- **RF-40.** Cuando el paciente inicia sesión con éxito (por login o al crear la contraseña), el Portal Mi Salud deberá registrar un log de nivel Information que asocie el identificador de sesión del navegador con el identificador del paciente, sin correo, documento ni token.
 
 ---
 
@@ -95,6 +98,7 @@ Documento de requisitos funcionales y no funcionales del portal de pacientes (Bl
 - **RNF-9.** El Portal Mi Salud deberá ejecutarse sobre .NET 9 como aplicación Blazor Server.
 - **RNF-10.** Cuando ocurre un error no controlado en producción, el Portal Mi Salud deberá dirigir al paciente a la página de error del sitio.
 - **RNF-11.** El Portal Mi Salud deberá exponer atributos de accesibilidad básicos en formularios y avisos críticos (etiquetas ARIA, regiones `aria-live` donde ya están implementadas).
+- **RNF-12.** El Portal Mi Salud deberá emitir en la primera visita una cookie de sesión del navegador `MiSalud.Sid` (sin vencimiento) con un identificador aleatorio, `HttpOnly`, `Secure` y `SameSite=Lax`, conservarla al cerrar sesión y no persistirla entre sesiones del navegador.
 
 ---
 

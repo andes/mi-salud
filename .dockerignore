@@ -7,3 +7,4 @@
 **/*.pfx
 **/Dockerfile*
 **/.dockerignore
+**/SaludPortal.Web.Tests/**

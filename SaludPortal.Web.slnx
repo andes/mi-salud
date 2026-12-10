@@ -6,4 +6,5 @@
   <Project Path="LachybsServices/LachybsServices.csproj" />
   <Project Path="XroadssAndesServices/XroadssAndesServices.csproj" />
   <Project Path="AdminLogsServices/AdminLogsServices.csproj" />
+  <Project Path="SaludPortal.Web.Tests/SaludPortal.Web.Tests.csproj" />
 </Solution>

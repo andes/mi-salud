@@ -43,11 +43,25 @@ namespace SaludPortal.Web.Controllers
         {
             try
             {
-                if (!ModelState.IsValid) return BadRequest("Datos inválidos");
+                if (!ModelState.IsValid)
+                {
+                    _logger.LogWarning(
+                        "Login rechazado. Email={Email} Motivo={Motivo}",
+                        AuthAttemptLog.SanitizarEmail(model.Email),
+                        AuthAttemptLog.MotivoDatosInvalidos);
+                    return BadRequest("Datos inválidos");
+                }
 
                 var resultado = await _loginUseCase.EjecutarAsync(model.Email, model.Password);
                 if (!resultado.Exito || string.IsNullOrEmpty(resultado.Token))
+                {
+                    _logger.LogWarning(
+                        "Login rechazado. Email={Email} Motivo={Motivo} Detalle={Detalle}",
+                        AuthAttemptLog.SanitizarEmail(model.Email),
+                        AuthAttemptLog.MotivoRechazoAndes,
+                        AuthAttemptLog.SanitizarDetalle(resultado.MensajeError));
                     return Unauthorized(new { message = resultado.MensajeError ?? "Credenciales inválidas" });
+                }
 
                 var paciente = !string.IsNullOrEmpty(resultado.PrimerPacienteId)
                     ? await _obtenerPacienteUseCase.EjecutarAsync(resultado.PrimerPacienteId, resultado.Token)
@@ -66,10 +80,15 @@ namespace SaludPortal.Web.Controllers
 
                 await SignInAsync(claims, model.RememberMe);
 
+                _logger.LogInformation(
+                    "Login exitoso. PacienteId={PacienteId}",
+                    paciente?.Id ?? string.Empty);
+
                 return Ok(new { message = "Login exitoso" });
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error en login. Email={Email}", AuthAttemptLog.SanitizarEmail(model.Email));
                 return StatusCode(500, "Error interno del servidor");
             }
         }
@@ -80,15 +99,35 @@ namespace SaludPortal.Web.Controllers
         {
             try
             {
-                if (!ModelState.IsValid) return BadRequest("Datos inválidos");
+                if (!ModelState.IsValid)
+                {
+                    _logger.LogWarning(
+                        "Crear contraseña rechazado. Email={Email} Motivo={Motivo}",
+                        AuthAttemptLog.SanitizarEmail(model.Email),
+                        AuthAttemptLog.MotivoDatosInvalidos);
+                    return BadRequest("Datos inválidos");
+                }
 
                 var result = await _loginService.CrearContrasenia(model);
 
                 if (result.response == null || string.IsNullOrEmpty(result.response.Token))
+                {
+                    _logger.LogWarning(
+                        "Crear contraseña rechazado. Email={Email} Motivo={Motivo} Detalle={Detalle}",
+                        AuthAttemptLog.SanitizarEmail(model.Email),
+                        AuthAttemptLog.MotivoRechazoAndes,
+                        AuthAttemptLog.SanitizarDetalle(result.errorMessage));
                     return BadRequest(new { message = result.errorMessage ?? "Error al crear contraseña" });
+                }
 
                 if (result.response.User?.activacionApp == false)
+                {
+                    _logger.LogWarning(
+                        "Crear contraseña rechazado. Email={Email} Motivo={Motivo}",
+                        AuthAttemptLog.SanitizarEmail(model.Email),
+                        AuthAttemptLog.MotivoCodigoInvalido);
                     return BadRequest(new { message = "Código inválido" });
+                }
 
                 var claims = BuildClaims(
                     model.Email,
@@ -102,10 +141,16 @@ namespace SaludPortal.Web.Controllers
 
                 await SignInAsync(claims, true);
 
+                var pacienteId = result.response.User?.pacientes?.FirstOrDefault()?.id ?? string.Empty;
+                _logger.LogInformation(
+                    "Login exitoso (crear contraseña). PacienteId={PacienteId}",
+                    pacienteId);
+
                 return Ok(new { message = "Contraseña creada exitosamente" });
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error al crear contraseña. Email={Email}", AuthAttemptLog.SanitizarEmail(model.Email));
                 return StatusCode(500, new { message = "Error interno del servidor" });
             }
         }
@@ -149,7 +194,6 @@ namespace SaludPortal.Web.Controllers
                 new("Token", token ?? string.Empty),
                 new("Nombre", nombre ?? string.Empty),
                 new("Apellido", apellido ?? string.Empty),
-                new("SessionId", Guid.NewGuid().ToString("N")),
                 new("Alias", alias ?? string.Empty),
                 new("Sexo", sexo ?? string.Empty),
                 new("FechaNacimiento", fechaNacimiento ?? string.Empty)
@@ -159,13 +203,16 @@ namespace SaludPortal.Web.Controllers
         private async Task SignInAsync(List<Claim> claims, bool isPersistent)
         {
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            var principal = new ClaimsPrincipal(identity);
             await HttpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identity),
+                principal,
                 new AuthenticationProperties
                 {
                     IsPersistent = isPersistent
                 });
+            // La cookie queda en la respuesta; sin esto User sigue anónimo y AdminLogs no recibe PatientId.
+            HttpContext.User = principal;
         }
 
         public class AuthStatusDto

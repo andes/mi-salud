@@ -45,6 +45,7 @@ builder.Services.Configure<CookiePolicyOptions>(options =>
 });
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddMemoryCache();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
@@ -69,7 +70,6 @@ builder.Services.AddSingleton<ConsentimientoContenidoRenderer>();
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthenticationStateProvider>();
 builder.Services.AddScoped<CustomAuthenticationStateProvider>();
-builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddAndesServices(builder.Configuration);
 builder.Services.AddRecetarServices(builder.Configuration);
@@ -133,6 +133,7 @@ builder.Services.AddSingleton
     (sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<TurnosConfiguracion>>().Value);
 
 var app = builder.Build();
+app.UseAdminLogsApplicationLogging();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -143,6 +144,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles("/Files");
+app.UseBrowserSession();
 app.UseCookiePolicy();
 app.UseRouting();
 

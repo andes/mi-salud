@@ -20,7 +20,7 @@
                placeholder="Cód. área (sin 0)"
                @ref="codigoAreaInputRef"
                value="@codigoArea"
-               @oninput="OnCodigoAreaInput"
+               @onchange="OnCodigoAreaChange"
                onkeydown="numericInput.preventNonNumeric(event)"
                onpaste="numericInput.pasteDigitsOnly(event)"
                maxlength="@maxLengthCodigoArea"
@@ -31,7 +31,7 @@
                placeholder="Número (sin 15)"
                @ref="telefonoInputRef"
                value="@telefono"
-               @oninput="OnTelefonoInput"
+               @onchange="OnTelefonoChange"
                onkeydown="numericInput.preventNonNumeric(event)"
                onpaste="numericInput.pasteDigitsOnly(event)"
                maxlength="@maxLengthTelefono"
@@ -64,6 +64,9 @@
     [Parameter] public Expression<Func<string>>? ValidationFor { get; set; }
     [Parameter] public bool HasError { get; set; } = false;
 
+    // Reglas de teléfono (solo dígitos, área sin 0, número sin 15, longitudes) duplicadas en
+    // wwwroot/js/numeric-input.js (attachPhone); lógica similar en RegistrarTurnoTeleconsultaConfirmar.razor
+    // y MisDatosFormModel.cs. Si cambiás una, tenés que cambiar la otra.
     private const int LONGITUD_MAXIMA_TOTAL = 10;
     private const int LONGITUD_MINIMA_CODIGO_AREA = 2;
     private const int LONGITUD_MAXIMA_CODIGO_AREA = 4;
@@ -73,9 +76,6 @@
     private ElementReference codigoAreaInputRef;
     private ElementReference telefonoInputRef;
     private bool _sanitizeAttached;
-    private bool _pendingFocusCodigoArea = false;
-    private bool _pendingFocusTelefono = false;
-    private int _inputSeq;
 
     private string codigoArea = "";
     private string telefono = "";
@@ -87,7 +87,10 @@
     private static readonly Regex IniciaConCeroRegex = new Regex(@"^0+", RegexOptions.Compiled);
     private static readonly Regex IniciaConQuinceRegex = new Regex(@"^15", RegexOptions.Compiled);
 
-    private async Task OnCodigoAreaInput(ChangeEventArgs e)
+    // Blazor Server: el valor viaja al servidor solo en change. Mientras se tipea, la limpieza,
+    // los límites y los saltos de foco los hace numericInput.attachPhone en el navegador, así
+    // un re-render con latencia no pisa lo tipeado. Acá se reaplican las mismas reglas.
+    private async Task OnCodigoAreaChange(ChangeEventArgs e)
     {
         // Ya viene solo dígitos desde JS sanitize (capture).
         string valor = e.Value?.ToString() ?? "";
@@ -103,7 +106,6 @@
         if (valor.Length > maxPermitido)
             valor = valor[..maxPermitido];
 
-        var seq = ++_inputSeq;
         codigoArea = valor;
         errorCodigoArea = codigoArea.StartsWith("0");
 
@@ -111,17 +113,10 @@
         if (telefono.Length > maxLengthTelefono)
             telefono = telefono[..maxLengthTelefono];
 
-        if (!errorCodigoArea && codigoArea.Length >= maxPermitido)
-            _pendingFocusTelefono = true;
-
-        await Task.Yield();
-        if (seq != _inputSeq)
-            return;
-
         await NotifyValueChanged();
     }
 
-    private async Task OnTelefonoInput(ChangeEventArgs e)
+    private async Task OnTelefonoChange(ChangeEventArgs e)
     {
         string valor = e.Value?.ToString() ?? "";
 
@@ -133,7 +128,6 @@
         if (valor.Length > maxPermitido)
             valor = valor[..maxPermitido];
 
-        var seq = ++_inputSeq;
         telefono = valor;
         errorTelefono = telefono.StartsWith("15");
 
@@ -143,13 +137,6 @@
         );
         if (codigoArea.Length > maxLengthCodigoArea)
             codigoArea = codigoArea[..maxLengthCodigoArea];
-
-        if (telefono.Length == 0)
-            _pendingFocusCodigoArea = true;
-
-        await Task.Yield();
-        if (seq != _inputSeq)
-            return;
 
         await NotifyValueChanged();
     }
@@ -178,22 +165,13 @@
             {
                 await JS.InvokeVoidAsync("numericInput.attachSanitize", codigoAreaInputRef);
                 await JS.InvokeVoidAsync("numericInput.attachSanitize", telefonoInputRef);
+                // Después de sanitize: los listeners corren en orden de registro.
+                await JS.InvokeVoidAsync("numericInput.attachPhone", codigoAreaInputRef, telefonoInputRef);
                 _sanitizeAttached = true;
             }
             catch (JSException)
             {
             }
-        }
-
-        if (_pendingFocusCodigoArea)
-        {
-            _pendingFocusCodigoArea = false;
-            await codigoAreaInputRef.FocusAsync();
-        }
-        else if (_pendingFocusTelefono)
-        {
-            _pendingFocusTelefono = false;
-            await telefonoInputRef.FocusAsync();
         }
     }
 }

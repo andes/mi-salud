@@ -45,7 +45,7 @@ window.numericInput = {
         }
     },
 
-    // Capture phase: corre antes del @oninput de Blazor, sin carrera por SignalR.
+    // Capture phase: limpia el valor en el navegador antes de que Blazor lo lea.
     attachSanitize: function (element) {
         if (!element || element.dataset.numericSanitize === '1') {
             return;
@@ -81,6 +81,60 @@ window.numericInput = {
         input.value = next;
         input.setSelectionRange(caret, caret);
         input.dispatchEvent(new Event('input', { bubbles: true }));
+        // Un valor asignado por script no dispara change al salir del campo: avisarlo acá
+        // para los inputs que actualizan el modelo en @onchange.
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+
+    // Reglas de teléfono (solo dígitos, área sin 0, número sin 15, longitudes) duplicadas en
+    // Components/Shared/InputPhoneField.razor; lógica similar en RegistrarTurnoTeleconsultaConfirmar.razor
+    // y MisDatosFormModel.cs. Si cambiás una, tenés que cambiar la otra.
+    // Limpieza, límites y saltos de foco en el navegador; Blazor recibe el valor en change.
+    attachPhone: function (area, tel) {
+        if (!area || !tel || area.dataset.phoneAttached === '1') {
+            return;
+        }
+        area.dataset.phoneAttached = '1';
+
+        const TOTAL = 10, AREA_MIN = 2, AREA_MAX = 4, TEL_MAX = 8;
+        const maxArea = () => Math.max(AREA_MIN, Math.min(AREA_MAX, TOTAL - tel.value.length));
+        const maxTel = () => Math.min(TEL_MAX, TOTAL - area.value.length);
+
+        area.addEventListener('input', function () {
+            const sinCeros = area.value.replace(/^0+/, '');
+            if (sinCeros !== area.value) {
+                area.value = sinCeros;
+            }
+            const max = maxArea();
+            if (area.value.length > max) {
+                area.value = area.value.slice(0, max);
+            }
+            tel.maxLength = maxTel();
+            if (tel.value.length > tel.maxLength) {
+                tel.value = tel.value.slice(0, tel.maxLength);
+            }
+            if (area.value.length >= max) {
+                tel.focus();
+            }
+        }, true);
+
+        tel.addEventListener('input', function () {
+            const sinQuince = tel.value.replace(/^15/, '');
+            if (sinQuince !== tel.value) {
+                tel.value = sinQuince;
+            }
+            const max = maxTel();
+            if (tel.value.length > max) {
+                tel.value = tel.value.slice(0, max);
+            }
+            area.maxLength = maxArea();
+            if (area.value.length > area.maxLength) {
+                area.value = area.value.slice(0, area.maxLength);
+            }
+            if (tel.value.length === 0) {
+                area.focus();
+            }
+        }, true);
     },
 
     setCaret: function (element, position) {

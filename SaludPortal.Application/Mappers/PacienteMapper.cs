@@ -36,12 +36,12 @@ public static class PacienteMapper
             AgregadoEn = paciente.addedAt,
             NombreObraSocial = paciente.obraSocial?.nombre,
             LugarNacimiento = MapLugarNacimiento(paciente.lugarNacimiento),
-            Contactos = paciente.contacto?.Select(MapContacto).ToList(),
-            Direcciones = paciente.direccion?.Select(MapDireccion).ToList(),
-            Identificadores = paciente.identificadores?.Select(MapIdentificador).ToList(),
-            Financiadores = paciente.financiador?.Select(MapFinanciador).ToList(),
-            Documentos = paciente.documentos?.Select(MapDocumentoAdjunto).ToList(),
-            Relaciones = paciente.relaciones?.Select(MapRelacion).ToList(),
+            Contactos = paciente.contacto?.Where(x => x != null).Select(MapContacto).ToList(),
+            Direcciones = paciente.direccion?.Where(x => x != null).Select(MapDireccion).ToList(),
+            Identificadores = paciente.identificadores?.Where(x => x != null).Select(MapIdentificador).ToList(),
+            Financiadores = paciente.financiador?.Where(x => x != null).Select(MapFinanciador).ToList(),
+            Documentos = paciente.documentos?.Where(x => x != null).Select(MapDocumentoAdjunto).ToList(),
+            Relaciones = paciente.relaciones?.Where(x => x != null).Select(MapRelacion).ToList(),
             Vinculos = paciente.vinculos
         };
     }

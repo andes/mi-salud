@@ -1,0 +1,64 @@
+{
+  "id": "000000000000000000000001",
+  "_id": "000000000000000000000001",
+  "nombre": "PRUEBA",
+  "apellido": "TEST",
+  "alias": null,
+  "documento": "90000001",
+  "numeroIdentificacion": null,
+  "sexo": "masculino",
+  "genero": "masculino",
+  "fechaNacimiento": "1990-01-01T03:00:00.000Z",
+  "fechaFallecimiento": null,
+  "estadoCivil": null,
+  "fotoId": null,
+  "estado": "validado",
+  "activo": true,
+  "nombreCompleto": "PRUEBA TEST",
+  "edad": 35,
+  "edadReal": { "valor": 35, "unidad": "Años" },
+  "lugarNacimiento": {
+    "pais": null,
+    "provincia": null,
+    "localidad": null,
+    "lugar": null
+  },
+  "contacto": [
+    {
+      "_id": "000000000000000000000011",
+      "id": "000000000000000000000011",
+      "activo": true,
+      "ranking": 0,
+      "tipo": "email",
+      "valor": "prueba@prueba.test",
+      "ultimaActualizacion": "2024-01-01T03:00:00.000Z"
+    }
+  ],
+  "direccion": [
+    {
+      "_id": "000000000000000000000021",
+      "id": "000000000000000000000021",
+      "activo": true,
+      "ranking": 0,
+      "valor": "CALLE FICTICIA 123",
+      "codigoPostal": "0000",
+      "geoReferencia": null,
+      "ubicacion": {
+        "pais": null,
+        "provincia": { "_id": "000000000000000000000031", "nombre": "PROVINCIA PRUEBA" },
+        "localidad": null,
+        "barrio": null
+      },
+      "ultimaActualizacion": "2024-01-01T03:00:00.000Z"
+    }
+  ],
+  "identificadores": [
+    { "entidad": "ENTIDAD PRUEBA", "valor": "000001", "id": null }
+  ],
+  "relaciones": null,
+  "financiador": [null],
+  "notas": [],
+  "documentos": [],
+  "createdAt": "2024-01-01T03:00:00.000Z",
+  "updatedAt": "2024-01-01T03:00:00.000Z"
+}

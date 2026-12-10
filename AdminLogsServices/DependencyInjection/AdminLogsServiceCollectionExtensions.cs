@@ -37,7 +37,7 @@ public static class AdminLogsServiceCollectionExtensions
         services.TryAddSingleton<IAdminLogsClientContextAccessor, NullAdminLogsClientContextAccessor>();
         services.AddSingleton<AdminIngestionQueue>();
         services.AddHostedService<AdminIngestionWorker>();
-        services.AddSingleton<ILoggerProvider, ApiLoggerProvider>();
+        services.AddSingleton<ApiLoggerProvider>();
 
         return services;
     }

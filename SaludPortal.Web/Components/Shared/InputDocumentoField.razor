@@ -18,15 +18,15 @@
                class="input-field"
                placeholder="@Placeholder"
                @ref="_inputRef"
-               value="@DisplayValue"
-               @oninput="OnInput"
+               value="@Value"
+               @onchange="OnChange"
                onkeydown="numericInput.preventNonNumeric(event)"
                onpaste="numericInput.pasteDigitsOnly(event)"
                maxlength="@LONGITUD_MAXIMA"
                disabled="@Disabled" />
     </div>
     <div class="field-hint">
-        <small class="text-muted">Solo números, @LONGITUD_MINIMA u @LONGITUD_MAXIMA dígitos. Total: @_hintLength/@LONGITUD_MAXIMA</small>
+        <small class="text-muted">Solo números, @LONGITUD_MINIMA u @LONGITUD_MAXIMA dígitos. Total: @(Value?.Length ?? 0)/@LONGITUD_MAXIMA</small>
     </div>
     <ValidationMessage For="@ValidationFor" class="validation-message" style="color: #dc3545;" />
 </div>
@@ -47,32 +47,11 @@
 
     private ElementReference _inputRef;
     private bool _sanitizeAttached;
-    private int _inputSeq;
-    private string _latest = "";
-    private int _hintLength;
-
-    private string DisplayValue => _inputSeq > 0 ? _latest : Value;
-
-    protected override void OnParametersSet()
+    // Blazor Server: el valor viaja al servidor solo en change (sin ida y vuelta por tecla,
+    // un re-render con latencia no pisa lo tipeado). El filtrado de dígitos es en JS.
+    private async Task OnChange(ChangeEventArgs e)
     {
-        if (_inputSeq == 0)
-        {
-            _latest = Value ?? "";
-            _hintLength = _latest.Length;
-        }
-    }
-
-    private async Task OnInput(ChangeEventArgs e)
-    {
-        // Valor ya sanitizado en JS (capture). Solo el último keystroke actualiza el modelo.
-        _latest = e.Value?.ToString() ?? "";
-        _hintLength = _latest.Length;
-        var seq = ++_inputSeq;
-        await Task.Yield();
-        if (seq != _inputSeq)
-            return;
-
-        await ValueChanged.InvokeAsync(_latest);
+        await ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

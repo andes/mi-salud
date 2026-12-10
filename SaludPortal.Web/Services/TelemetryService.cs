@@ -65,7 +65,14 @@ public class TelemetryService
 
         var metadataJson = SerializeMetadata(metadata);
         var clientContext = await _clientContextService.BuildClientContextPayloadAsync();
-        _browserContextCache.Update(clientContext);
+        try
+        {
+            _browserContextCache.Update(clientContext);
+        }
+        catch (Exception)
+        {
+            // El caché no debe cortar la telemetría.
+        }
 
         _queue.TryEnqueue(new IngestionItem
         {

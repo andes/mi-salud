@@ -24,7 +24,7 @@ public class ClientContextService
     private Task<GeoContextJsModel?>? _geoContextTask;
     private readonly UserContext _userContext;
     public string SessionId =>
-        _httpContextAccessor.HttpContext?.User?.GetSessionId() ?? "";
+        BrowserSession.GetOrNull(_httpContextAccessor.HttpContext) ?? "";
 
     public ClientContextService(IHttpContextAccessor httpContextAccessor, IJSRuntime jsRuntime, UserContext userContext)
     {
@@ -69,6 +69,10 @@ public class ClientContextService
         try
         {
             return await _jsRuntime.InvokeAsync<T?>(identifier);
+        }
+        catch (JSDisconnectedException)
+        {
+            return null;
         }
         catch (JSException)
         {

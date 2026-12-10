@@ -16,8 +16,7 @@
                inputmode="email"
                class="input-field"
                placeholder="@Placeholder"
-               value="@DisplayValue"
-               @oninput="OnInput"
+               value="@Value"
                @onchange="OnChange"
                maxlength="@MaxLength"
                disabled="@Disabled" />
@@ -39,28 +38,12 @@
 
     private static readonly Regex EspaciosRegex = new Regex(@"\s", RegexOptions.Compiled);
 
-    private int _inputSeq;
-    private string _latest = "";
-
-    // Mientras se escribe, pintar _latest para que un re-render intermedio no pise teclas.
-    private string DisplayValue => _inputSeq > 0 ? _latest : Value;
-
-    private async Task OnInput(ChangeEventArgs e)
-    {
-        // Solo el último keystroke actualiza el modelo (evita carrera Blazor Server).
-        _latest = e.Value?.ToString() ?? "";
-        var seq = ++_inputSeq;
-        await Task.Yield();
-        if (seq != _inputSeq)
-            return;
-
-        await ValueChanged.InvokeAsync(_latest);
-    }
-
+    // Blazor Server: el valor viaja al servidor solo en change (al salir del campo o con Enter,
+    // que el navegador dispara antes del submit). Sin ida y vuelta por tecla, un re-render con
+    // latencia no puede pisar lo que el usuario está tipeando.
     private async Task OnChange(ChangeEventArgs e)
     {
         string valor = EspaciosRegex.Replace(e.Value?.ToString() ?? "", "").ToLowerInvariant();
-        _latest = valor;
         if (!string.Equals(valor, Value, StringComparison.Ordinal))
             await ValueChanged.InvokeAsync(valor);
     }
