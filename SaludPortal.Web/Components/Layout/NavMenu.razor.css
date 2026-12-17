@@ -27,6 +27,20 @@
 
 .dropdown .dropdown-toggle {
     width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dropdown .dropdown-toggle::after {
+    flex-shrink: 0;
+}
+
+.perfil-btn__nombre {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .btn-volver-perfil {
@@ -182,6 +196,14 @@
 
 .navbar-toggler:checked ~ .nav-scrollable {
     display: block;
+}
+
+@media (max-width: 640.98px) {
+    /* Reserva espacio para el checkbox hamburguesa (3.5rem + 1rem derecha). */
+    .top-row .dropdown {
+        padding-right: 4.75rem;
+        box-sizing: border-box;
+    }
 }
 
 @media (min-width: 641px) {
